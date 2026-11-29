@@ -69,9 +69,41 @@ LEFT JOIN Venda
 LEFT JOIN Pessoa
     ON Pessoa.idPessoa = Venda.idCliente;
 
+
+
 -- Subconsultas ( IN , EXISTS , escalar) 
+-- 1) Mostra produtos que já foram vendidos pelo menos uma vez
+SELECT idProduto, precoItem
+FROM Produto p
+WHERE EXISTS (
+    SELECT 1
+    FROM ItemVenda iv
+    WHERE iv.idProduto = p.idProduto
+);
+
+-- 2) Mostra a venda e quantos produtos foram vendidos
+SELECT
+    v.idVenda,
+    v.dataVenda,
+    (
+        SELECT SUM(iv.quantidadeItem)
+        FROM ItemVenda iv
+        WHERE iv.idVenda = v.idVenda
+    ) AS quantidadeTotal
+FROM Venda v;
+
+-- 3) Clientes que já fizeram uma compra
+SELECT nome
+FROM Pessoa
+WHERE idPessoa IN (
+    SELECT idCliente
+    FROM Venda
+);
+
+
 
 -- UNION / DISTINCT , CASE WHEN , funções de data e texto
+-- 1) Mostra um texto referente ao valor da compra realizada
 SELECT 
 	Pessoa.nome AS cliente,
 	Venda.valorTotal, 
@@ -85,7 +117,8 @@ SELECT
 	FROM Venda
 	JOIN Cliente ON Venda.idCliente = Cliente.idPessoa
 	JOIN Pessoa ON Cliente.idPessoa = Pessoa.idPessoa;
-	
+
+-- 2) Mostra o id, data formatada e valor das compras a partir do dia 01/10/26 de forma decrescente
 SELECT 
     idVenda,
     STRFTIME('%d/%m/%Y', dataVenda) AS data_formatada,
