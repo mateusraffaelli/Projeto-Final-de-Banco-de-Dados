@@ -1,19 +1,49 @@
 -- SELECT com filtros ( WHERE , LIKE , IN , BETWEEN ) e ordenação
 
-SELECT * FROM Venda WHERE valorTotal > 1000;
-SELECT Nome FROM Pessoa WHERE idPessoa BETWEEN 5 AND 10;
-SELECT Pessoa.nome FROM Pessoa JOIN Funcionario ON Pessoa.idPessoa = Funcionario.idPessoa WHERE Funcionario.Cargo = 'Gerente';
+-- 1) Vendas acima de R$ 1000, da maior para a menor
+SELECT *
+FROM Venda
+WHERE valorTotal > 1000
+ORDER BY valorTotal DESC;
+
+-- 2) Pessoas cujo nome começa com "M", em ordem alfabética (LIKE)
+SELECT nome
+FROM Pessoa
+WHERE nome LIKE 'M%'
+ORDER BY nome;
+
+-- 3) Funcionários que são Gerente ou Caixa (IN)
+SELECT Pessoa.nome, Funcionario.cargo
+FROM Pessoa
+INNER JOIN Funcionario
+    ON Pessoa.idPessoa = Funcionario.idPessoa
+WHERE Funcionario.cargo IN ('Gerente', 'Caixa')
+ORDER BY Funcionario.cargo, Pessoa.nome;
+
+-- 4) Pessoas com id entre 5 e 10 (BETWEEN)
+SELECT nome
+FROM Pessoa
+WHERE idPessoa BETWEEN 5 AND 10
+ORDER BY nome;
+
 
 -- Funções de agregação, GROUP BY e HAVING
 -- 1) Contar Tipos de produtos:
-SELECT COUNT(*) FROM TipoProduto;
+SELECT COUNT(*) AS total_tipos
+FROM TipoProduto;
+
 -- 2) Somar as vendas:
-SELECT SUM(valorTotal) FROM Venda;
+SELECT SUM(valorTotal) AS faturamento_total
+FROM Venda;
+
 -- 3) Contar o numero de funcionarios em cada cargo:
-SELECT cargo, COUNT(*) FROM Funcionario
+SELECT cargo, COUNT(*) AS qtd_funcionarios
+FROM Funcionario
 GROUP BY cargo;
+
 -- 4) Conta os grupos de funcionarios que possuem mais de 4 pessoas
-SELECT cargo, COUNT(*) FROM Funcionario
+SELECT cargo, COUNT(*) AS qtd_funcionarios
+FROM Funcionario
 GROUP BY cargo
 HAVING COUNT(*) > 4;
 
@@ -27,32 +57,28 @@ From Pessoa INNER JOIN Venda
 	
 -- 2) Relaciona funcionarios com as vendas mesmo sem correspondencia
 SELECT
-	Pessoa.nome,
-	Venda.idVenda
-From Pessoa LEFT JOIN Venda
-	ON Pessoa.idPessoa = Venda.idFuncionario;
+    Pessoa.nome,
+    Funcionario.cargo,
+    Venda.idVenda
+FROM Funcionario
+INNER JOIN Pessoa
+    ON Pessoa.idPessoa = Funcionario.idPessoa
+LEFT JOIN Venda
+    ON Venda.idFuncionario = Funcionario.idPessoa;
 	
 -- 3) Relaciona id do produto, data da venda e nome do cliente
-SELECT
-	Produto.idProduto,
-	Venda.dataVenda,
-	Pessoa.nome
-FROM Produto RIGHT JOIN Venda
-	ON Produto.idProduto = Venda.idVenda
-RIGHT JOIN Pessoa
-	ON Pessoa.idPessoa = Venda.idCliente;
+SELECT Produto.idProduto, Venda.dataVenda, Pessoa.nome
+FROM Venda
+INNER JOIN ItemVenda ON ItemVenda.idVenda = Venda.idVenda
+INNER JOIN Produto   ON Produto.idProduto = ItemVenda.idProduto
+INNER JOIN Pessoa    ON Pessoa.idPessoa = Venda.idCliente;
 	
 -- 4) Valor da venda, forma de pagamento e nome do funcionario
-SELECT
-	Venda.valorTotal,
-	FormaPagamento.metodo,
-	Pessoa.nome
-FROM Venda INNER JOIN VendaPagamento
-	ON Venda.idVenda = VendaPagamento.idFormaPagamento
-INNER JOIN FormaPagamento
-	ON FormaPagamento.idFormaPagamento = VendaPagamento.idFormaPagamento
-INNER JOIN Pessoa
-	ON Pessoa.idPessoa = Venda.idFuncionario;
+SELECT Venda.valorTotal, FormaPagamento.metodo, Pessoa.nome
+FROM Venda
+INNER JOIN VendaPagamento ON Venda.idVenda = VendaPagamento.idVenda
+INNER JOIN FormaPagamento ON FormaPagamento.idFormaPagamento = VendaPagamento.idFormaPagamento
+INNER JOIN Pessoa ON Pessoa.idPessoa = Venda.idFuncionario;
 	
 --5) categoria do produto, data da venda e cliente
 SELECT
@@ -127,9 +153,33 @@ FROM Venda
 WHERE dataVenda >= '2026-10-01'
 ORDER BY dataVenda DESC;
 
+-- 3) DISTINCT: mostra quais cargos existem na loja
+SELECT DISTINCT cargo
+FROM Funcionario;
+
+-- 4) UNION: mostra todas as pessoas com seu respectivo papel no mercado
+SELECT Pessoa.nome, 'Funcionário' AS papel
+FROM Pessoa
+INNER JOIN Funcionario ON Pessoa.idPessoa = Funcionario.idPessoa
+UNION
+SELECT Pessoa.nome, 'Cliente' AS papel
+FROM Pessoa
+INNER JOIN Cliente ON Pessoa.idPessoa = Cliente.idPessoa
+ORDER BY papel, nome;
+
+-- 5) Funções de texto: primeiro nome, tamanho do nome e crachá
+SELECT
+    Pessoa.nome,
+    SUBSTR(Pessoa.nome, 1, INSTR(Pessoa.nome, ' ') - 1) AS primeiro_nome,
+    LENGTH(Pessoa.nome) AS tamanho_nome,
+    Funcionario.cargo || ' - ' || Pessoa.nome AS cracha
+FROM Pessoa
+INNER JOIN Funcionario ON Pessoa.idPessoa = Funcionario.idPessoa;
+
 -- Views úteis para o negócio
 -- 1) View de relatório geral das vendas, apresentado identificador da venda, data, cliente e funcionário relacionado, cargo do funcionário e valorTotal.
 -- Criação
+DROP VIEW IF EXISTS relatorio_vendas;
 CREATE VIEW relatorio_vendas AS
 SELECT
     Venda.idVenda,
@@ -157,6 +207,7 @@ ORDER BY valorTotal DESC;
 -- No segundo SUM, é calculado o preço item pela sua quantidade, resultando no faturamento
 -- O último COUNT, serve para contabilizar em quantas vendas um produtos aparece.
 -- Criação
+DROP VIEW IF EXISTS desempenho_produtos;
 CREATE VIEW desempenho_produtos AS
 SELECT
     Produto.idProduto,
@@ -184,16 +235,20 @@ FROM desempenho_produtos
 ORDER BY quantidadeVendida DESC;
 
 -- Expressões de álgebra relacional (seleção, projeção, junção)
--- 1) Seleciona todas as vendas com valor maior que 1000. (Seleção)
-SELECT *
-FROM Venda
-WHERE valorTotal > 1000;
 
--- 2) Projeta as colunas do idProduto com seu valor (Projeção)
+-- 1) Seleção: funcionários com cargo de Gerente
+--    σ cargo='Gerente' (Funcionario)
+SELECT *
+FROM Funcionario
+WHERE cargo = 'Gerente';
+
+-- 2) Projeção: apenas id e preço dos produtos
+--    π idProduto, precoItem (Produto)
 SELECT idProduto, precoItem
 FROM Produto;
 
--- 3) Junta os clientes cadastrados com suas respectivas vendas, mostrando o nome do cliente, o identificador da venda, data e valor total (Junção)
+-- 3) Junção: clientes com suas vendas
+--    π nome, idVenda, dataVenda, valorTotal ( Pessoa ⨝ Pessoa.idPessoa = Venda.idCliente Venda )
 SELECT
     Pessoa.nome AS nomeCliente,
     Venda.idVenda,
