@@ -84,3 +84,14 @@ CREATE TABLE VendaPagamento (
     FOREIGN KEY (idVenda)          REFERENCES Venda(idVenda) ON DELETE CASCADE,
     FOREIGN KEY (idFormaPagamento) REFERENCES FormaPagamento(idFormaPagamento)
 );
+
+
+-- ALTER TABLE: adiciona a coluna telefone em Pessoa, para que o mercado possa registrar um contato de clientes e funcionários
+-- A coluna aceita NULL porque o telefone é opcional
+ALTER TABLE Pessoa ADD COLUMN telefone TEXT;
+
+
+-- ITEM DE APROFUNDAMENTO: índice
+-- Os itens de uma venda são buscados por idVenda e a tabela ItemVenda tende a ser a que mais cresce
+-- Sem o índice, o SQLite percorre a tabela inteira. Com o indice, ele vai direto aos itens da venda
+CREATE INDEX idx_itemvenda_idvenda ON ItemVenda (idVenda);
