@@ -10,20 +10,21 @@ O nosso negócio é o sistema de gerenciamento de um mercado em específico, nel
 (10 regras de negócio)
 
 1. `Produto` deve ter sempre um `TipoProduto`
-1. `ItemVenda` deve referenciar um `Produto` que foi vendido.
+1. `ItemVenda` deve referenciar um `Produto` cadastrado.
 1. `Venda` deve ter pelo menos 1 `ItemVenda`
 1. `Venda` é feita por um `Cliente` e executada por um `Funcionário`
 1. `Venda` deve ter pelo menos 1 `FormaPagamento`
 1. `TipoProduto` pode ter mais de uma `categoria`
 1. `Produto` deve ter `precoItem` maior que 0.
 1. `ItemVenda` deve registrar obrigatorimente a `quantidadeItem`
-1. `Venda` deve possuir um `valorTotal` que é a soma de `preçoItem` de `ItemVenda`
+1. `Venda` deve possuir um `valorTotal` que é a soma de `quantidadeItem` x `precoItem` de todos os seus `ItemVenda`
 1. `Funcionario` deve ter obragatoriamente um `cargo` válido.
 
 ### 2.2. Diagrama MER
 ```mermaid
 erDiagram
     TipoProduto ||--o{ Produto : "contem"
+    TipoProduto ||--|{ TipoProdutoCategoria : "possui (identificador)"
     Produto ||--o{ ItemVenda : "compoe"
     Venda ||--|{ ItemVenda : "possui"
     Cliente ||--o{ Venda : "faz"
@@ -42,8 +43,12 @@ erDiagram
     }
 
     TipoProduto {
-        int idTipoProduto PK
-        string categoria "multivalorado"
+        int idTipoProduto PK       
+    }
+
+    TipoProdutoCategoria {
+        int idTipoProduto PK, FK "entidade fraca (multivalorado)"
+        string categoria PK
     }
 
     Venda {
@@ -83,6 +88,14 @@ erDiagram
     }
 ```
 
+**Elementos exigidos no MER:**
+ 
+- **Relacionamento N:N:** `Venda` e `FormaPagamento` (uma venda pode ser paga com mais de uma forma, e uma forma é usada em várias vendas). Também há N:N entre `Venda` e `Produto`, resolvido por `ItemVenda`.
+- **Entidade fraca:** `TipoProdutoCategoria` é entidade fraca de `TipoProduto`: não existe sem ele e sua chave é composta pela FK do dono + `categoria`.
+- **Atributo multivalorado:** `categoria` (um `TipoProduto` pode ter várias), representado pela entidade fraca acima.
+- **Atributo derivado:** `Venda.valorTotal`, calculado a partir dos itens da venda.
+- **Especialização:** `Pessoa` generaliza `Funcionario` e `Cliente`.
+
 ### 2.3 Dicionário das entidades
 
 #### TipoProduto
@@ -92,7 +105,7 @@ Essa entidade é responsável por classificar todos os tipos de produtos.
   - Tipo: `INTEGER`. Restrições: PK.
 
 #### TipoProdutoCategoria
-Essa entidade é responsável por classificar as categorias dos diferentes tipos de produtos.
+Entidade fraca de `TipoProduto`, responsável por guardar as categorias de cada tipo de produto (atributo multivalorado).
 
 - `idTipoProduto` é o identificador único de cada tipo de produto, que é uma chave estrangeira da entidade `TipoProduto`
   - Tipo: `INTEGER`. Restrições: PK, FK -> TipoProduto(idTipoProduto), NOT NULL, ON DELETE CASCADE.
@@ -187,3 +200,4 @@ Essa entidade é responsável por classificar as categorias dos diferentes tipos
 ## 4. Scripts SQL
 - [DDL](01_ddl.sql)
 - [DML](02_dml.sql)
+- [CONSULTAS](03_consultas.sql)
