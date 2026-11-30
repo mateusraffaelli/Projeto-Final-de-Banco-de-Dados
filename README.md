@@ -25,9 +25,10 @@ O nosso negócio é o sistema de gerenciamento de um mercado em específico, nel
 erDiagram
     TipoProduto ||--o{ Produto : "contem"
     Produto ||--o{ ItemVenda : "compoe"
-    Venda ||--o{ ItemVenda : "possui"
-    Venda }o--|| Pessoa : "feita-por"
-    Venda }o--o{ FormaPagamento : "paga-com"
+    Venda ||--|{ ItemVenda : "possui"
+    Cliente ||--o{ Venda : "faz"
+    Funcionario ||--o{ Venda : "executa"
+    Venda }o--|{ FormaPagamento : "paga-com"
     
 
     %% Especialização
@@ -50,7 +51,7 @@ erDiagram
         date dataVenda
         int idFuncionario FK
         int idCliente FK
-        double valorTotal
+        double valorTotal "derivado"
     }
 
     FormaPagamento {
@@ -63,23 +64,22 @@ erDiagram
         int idVenda FK
         int idProduto FK
         int quantidadeItem
-        double precoItem FK 
+        double precoItem
     }
     
     Pessoa {
         int idPessoa PK
         string nome
+        string telefone
     }
 
     Funcionario {
         int idPessoa PK, FK
-        string nome FK
         string cargo
     }
 
     Cliente {
         int idPessoa PK, FK
-        string nome FK
     }
 ```
 
@@ -89,69 +89,97 @@ erDiagram
 Essa entidade é responsável por classificar todos os tipos de produtos.
 
 - `idTipoProduto` é o identificador único de cada tipo de produto.
+  - Tipo: `INTEGER`. Restrições: PK.
 
 #### TipoProdutoCategoria
 Essa entidade é responsável por classificar as categorias dos diferentes tipos de produtos.
 
 - `idTipoProduto` é o identificador único de cada tipo de produto, que é uma chave estrangeira da entidade `TipoProduto`
+  - Tipo: `INTEGER`. Restrições: PK, FK -> TipoProduto(idTipoProduto), NOT NULL, ON DELETE CASCADE.
 - `categoria` é a categoria associada a cada produto, como: "Frios, carnes, vegetais, produtos de limpeza".
+  - Tipo: `TEXT`. Restrições: PK, NOT NULL.
 
 #### Produto
 É cada produto individual do mercado.
 
 - `idProduto` é o identificador único de cada produto.
+  - Tipo: `INTEGER`. Restrições: PK.
 - `precoItem` é o valor associado a cada produto que será vendido no mercado.
+  - Tipo: `REAL`. Restrições: NOT NULL, CHECK (> 0).
 - `idTipoProduto` é o identificador único relacionado ao seu tipo, que é uma chave estrangeira da entidade `tipoProduto`
+  - Tipo: `INTEGER`. Restrições: FK -> TipoProduto(idTipoProduto), NOT NULL.
 
 #### ItemVenda
 É o(s) produto(s) relacionado(s) a cada venda, por exemplo 3 caixas de venda se encaixam no `ItemVenda`
 
 - `idItemVenda` é o identificador único de cada conjunto de itens vendidos.
+  - Tipo: `INTEGER`. Restrições: PK.
 - `idVenda` é a chave estrangeira que está relacionada com a compra inteira realizada por alguém, ou seja, o "carrinho" completo. 
+  - Tipo: `INTEGER`. Restrições: FK -> Venda(idVenda), NOT NULL, ON DELETE CASCADE.
 - `idProduto` é a chave estrangeira relacionada ao produto individual pertencente à entidade `Produto` 
+  - Tipo: `INTEGER`. Restrições: FK -> Produto(idProduto), NOT NULL.
 - `quantidadeItem` é a quantidade de cada produto, por exemplo 7 cabos de vassouras.
-- `precoItem` é o preço individual de cada item, que é uma chave estrangeira relacionada com a entidade `Produto`
+  - Tipo: `INTEGER`. Restrições: NOT NULL, CHECK (> 0).
+- `precoItem` é o preço unitário de cada item no momento da venda, registrado a partir do preço do produto.
+  - Tipo: `REAL`. Restrições: NOT NULL, CHECK (> 0).
 
 #### Venda
 É cada venda realizada, envolvendo todos os produtos selecionado e com o valor total da compra
 
 - `idVenda` é o identificador único para cada venda realizada.
+  - Tipo: `INTEGER`. Restrições: PK.
 - `dataVenda` é a data na qual a venda foi realizada.
+  - Tipo: `TEXT`. Restrições: NOT NULL, DEFAULT date('now').
 - `idFuncionario` é o identificador único relacionado ao funcionário que efetuou a venda, que é uma chave estrangeira de `Funcionario`
+  - Tipo: `INTEGER`. Restrições: FK -> Funcionario(idPessoa), NOT NULL.
 - `idCliente` é o identificador único relacionado ao cliente que fez a compra, que é uma chave estrangeira da entidade `Cliente`
+  - Tipo: `INTEGER`. Restrições: FK -> Cliente(idPessoa), NOT NULL.
 - `valorTotal` é o valor total da venda realizada, ou seja, o preço total do carrinho do cliente
+  - Tipo: `REAL`. Restrições: NOT NULL, DEFAULT 0, CHECK (>= 0).
 
 #### VendaPagamento
 É a etapa de pagamento de cada venda
 
 - `idVenda` é o identificador único de cada venda, que é uma chave estrangeira da entidade `Venda`
+  - Tipo: `INTEGER`. Restrições: PK, FK -> Venda(idVenda), NOT NULL, ON DELETE CASCADE.
 - `idFormaPagamento` é o identificador de cada formato de pagamento, que é uma chave estrangeira da entidade `FormaPagamento` 
+  - Tipo: `INTEGER`. Restrições: PK, FK -> FormaPagamento(idFormaPagamento), NOT NULL.
 
 
 #### FormaPagamento
 É uma entidade que mostra os formatos de pagamento aceitos no mercado.
 
 - `idFormaPagamento` é o identificador único de cada formato de pagamento.
+  - Tipo: `INTEGER`. Restrições: PK.
 - `metodo` é o método de pagamento, como: pix ou cartão de crédito.
+  - Tipo: `TEXT`. Restrições: NOT NULL, UNIQUE.
 
 #### Pessoa
 É o registro de pessoas do mercado
 
 - `idPessoa` é o identificador único de cada pessoa.
+  - Tipo: `INTEGER`. Restrições: PK.
 - `nome` é o nome de uma pessoa, que está atribuído ao seu id.
+  - Tipo: `TEXT`. Restrições: NOT NULL.
+- `telefone` é o telefone de contato da pessoa.
+  - Tipo: `TEXT`. Restrições: Opcional.
 
 #### Funcionario
 É o registro dos funcionários da loja
 
 - `idPessoa` é uma chave estrangeira da entidade `Pessoa` e a chave primária para um funcionário.
-- `nome` é o nome relacionado ao seu identificador, que é uma chave estrangeira da entidade `Pessoa`
+  - Tipo: `INTEGER`. Restrições: PK, FK -> Pessoa(idPessoa), ON DELETE CASCADE.
+- O nome não é uma coluna desta entidade: ele é obtido em `Pessoa.nome` pelo `idPessoa`.
 - `cargo` é o cargo que o funcionário possui no mercado.
+  - Tipo: `TEXT`. Restrições: NOT NULL, CHECK (Gerente, Vendedor, Caixa ou Estoquista).
 
 #### Cliente
 É o cadastro dos clientes do mercado.
 
 - `idPessoa` é uma chave estrangeira da entidade `Pessoa` e a chave primária para um cliente.
-- `nome` é o nome relacionado ao seu identificador, que é uma chave estrangeira da entidade `Pessoa`
+  - Tipo: `INTEGER`. Restrições: PK, FK -> Pessoa(idPessoa), ON DELETE CASCADE.
+- O nome não é uma coluna desta entidade: ele é obtido em `Pessoa.nome` pelo `idPessoa`.
+
 
 ## 3. Banco de dados
 
