@@ -130,3 +130,21 @@ ORDER BY dataVenda DESC;
 -- Views úteis para o negócio
 
 -- Expressões de álgebra relacional (seleção, projeção, junção)
+-- 1) Seleciona todas as vendas com valor maior que 1000. (Seleção)
+SELECT *
+FROM Venda
+WHERE valorTotal > 1000;
+
+-- 2) Projeta as colunas do idProduto com seu valor (Projeção)
+SELECT idProduto, precoItem
+FROM Produto;
+
+-- 3) Junta os clientes cadastrados com suas respectivas vendas, mostrando o nome do cliente, o identificador da venda, data e valor total (Junção)
+SELECT
+    Pessoa.nome AS nomeCliente,
+    Venda.idVenda,
+    Venda.dataVenda,
+    Venda.valorTotal
+FROM Pessoa
+INNER JOIN Venda
+    ON Pessoa.idPessoa = Venda.idCliente;
