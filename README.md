@@ -183,6 +183,7 @@ Tabela associativa do N:N entre `Venda` e `FormaPagamento`. Registra a etapa de 
 
 
 ## 3. Banco de dados
+- [DB](projeto_mercado.db)
 
 
 ## 4. Scripts SQL
